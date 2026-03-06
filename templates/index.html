@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+
+<title>Dengue Risk Dashboard</title>
+
+<link rel="stylesheet"
+href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+
+<link rel="stylesheet"
+href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+<style>
+
+body{
+background:#f4f6f9;
+font-family:Arial;
+}
+
+.section{
+padding:60px 20px;
+}
+
+#map{
+height:550px;
+}
+
+.table-container{
+max-height:400px;
+overflow-y:auto;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<nav class="navbar navbar-dark bg-dark">
+
+<div class="container">
+
+<a class="navbar-brand">Dengue Risk Dashboard</a>
+
+<div>
+
+<a class="btn btn-outline-light me-2" href="#search">Search</a>
+
+<a class="btn btn-outline-light me-2" href="#mapSection">Map</a>
+
+<a class="btn btn-outline-light" href="#tableSection">Cities</a>
+
+</div>
+
+</div>
+
+</nav>
+
+
+<!-- SEARCH SECTION -->
+
+<section id="search" class="section">
+
+<div class="container text-center">
+
+<h2>Search Dengue Risk by City</h2>
+
+<form action="/predict" method="post">
+
+<input type="text" name="city"
+placeholder="Enter city name"
+class="form-control w-50 mx-auto mb-3" required>
+
+<button class="btn btn-primary">Check Risk</button>
+
+</form>
+
+{% if result %}
+
+<div class="mt-4">
+
+<h4>{{result.city}}</h4>
+
+<p>Temperature: {{result.temp}} °C</p>
+
+<p>Humidity: {{result.humidity}} %</p>
+
+<p>Rainfall: {{result.rainfall}}</p>
+
+<p>Dengue Probability: {{result.probability}} %</p>
+
+<p><b>{{result.risk}}</b></p>
+
+</div>
+
+{% endif %}
+
+</div>
+
+</section>
+
+
+<!-- MAP -->
+
+<section id="mapSection" class="section">
+
+<div class="container">
+
+<h2 class="text-center">India Dengue Risk Map</h2>
+
+<div id="map"></div>
+
+</div>
+
+</section>
+
+
+<!-- TABLE -->
+
+<section id="tableSection" class="section">
+
+<div class="container">
+
+<h2 class="text-center">Cities Weather & Dengue Risk</h2>
+
+<div class="table-container">
+
+<table class="table table-striped">
+
+<thead class="table-dark">
+
+<tr>
+
+<th>City</th>
+<th>Temperature</th>
+<th>Humidity</th>
+<th>Rainfall</th>
+<th>Dengue Risk</th>
+<th>Probability</th>
+
+</tr>
+
+</thead>
+
+<tbody id="cityTable"></tbody>
+
+</table>
+
+</div>
+
+</div>
+
+</section>
+
+
+<script>
+
+var map = L.map('map').setView([22.5,78.9],5)
+
+L.tileLayer(
+'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'
+).addTo(map)
+
+
+fetch("/cities-data")
+
+.then(res=>res.json())
+
+.then(data=>{
+
+data.forEach(city=>{
+
+// color coding
+
+let color="green"
+
+if(city.risk=="Moderate") color="orange"
+
+if(city.risk=="High") color="red"
+
+// add marker
+
+L.circleMarker(
+[20+Math.random()*10,75+Math.random()*10],
+{radius:8,color:color}
+)
+.addTo(map)
+.bindPopup(
+city.city+"<br>"+city.risk+"<br>"+city.prob+"%"
+)
+
+
+// table row
+
+let row=`
+<tr>
+<td>${city.city}</td>
+<td>${city.temp}</td>
+<td>${city.humidity}</td>
+<td>${city.rainfall}</td>
+<td>${city.risk}</td>
+<td>${city.prob}%</td>
+</tr>
+`
+
+document.getElementById("cityTable").innerHTML+=row
+
+})
+
+})
+
+</script>
+
+</body>
+
+</html>
