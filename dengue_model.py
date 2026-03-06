@@ -4,6 +4,9 @@ import pandas as pd
 from sklearn.preprocessing import LabelEncoder
 from sklearn.metrics import accuracy_score, classification_report, confusion_matrix
 from xgboost import XGBClassifier
+import matplotlib.pyplot as plt
+from sklearn.metrics import roc_curve, auc
+import json
 
 # -----------------------------
 # STEP 1: Load dataset
@@ -135,3 +138,44 @@ y_pred = model.predict(X_test)
 print("\nAccuracy:", accuracy_score(y_test, y_pred))
 print("\nClassification Report:\n", classification_report(y_test, y_pred))
 print("\nConfusion Matrix:\n", confusion_matrix(y_test, y_pred))
+
+
+
+# -----------------------------
+# ROC CURVE
+# -----------------------------
+
+y_prob = model.predict_proba(X_test)[:,1]
+
+fpr, tpr, thresholds = roc_curve(y_test, y_prob)
+
+roc_auc = auc(fpr, tpr)
+
+plt.figure()
+
+plt.plot(fpr, tpr, color="darkorange", lw=2,
+label="ROC curve (area = %0.2f)" % roc_auc)
+
+plt.plot([0,1], [0,1], color="navy", lw=2, linestyle="--")
+
+plt.xlabel("False Positive Rate")
+
+plt.ylabel("True Positive Rate")
+
+plt.title("Receiver Operating Characteristic")
+
+plt.legend(loc="lower right")
+
+plt.savefig("static/roc_curve.png")
+
+plt.close()
+
+accuracy = accuracy_score(y_test, y_pred)
+
+metrics = {
+    "accuracy": float(round(accuracy * 100, 2)),
+    "mean_score": float(round(float(y_prob.mean()) * 100, 2))
+}
+
+with open("model_metrics.json","w") as f:
+    json.dump(metrics,f)

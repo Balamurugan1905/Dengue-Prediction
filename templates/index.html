@@ -1,9 +1,8 @@
 <!DOCTYPE html>
 <html>
-
 <head>
 
-<title>Dengue Risk Dashboard</title>
+<title>Dengue Prediction Dashboard</title>
 
 <link rel="stylesheet"
 href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
@@ -11,88 +10,70 @@ href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
 <link rel="stylesheet"
 href="https://unpkg.com/leaflet/dist/leaflet.css"/>
 
+<link rel="stylesheet" href="/static/style.css">
+
 <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
-
-<style>
-
-body{
-background:#f4f6f9;
-font-family:Arial;
-}
-
-.section{
-padding:60px 20px;
-}
-
-#map{
-height:550px;
-}
-
-.table-container{
-max-height:400px;
-overflow-y:auto;
-}
-
-</style>
 
 </head>
 
 <body>
 
-<nav class="navbar navbar-dark bg-dark">
+<div class="header">
+🦟 AI Dengue Risk Prediction Dashboard
+</div>
+
 
 <div class="container">
 
-<a class="navbar-brand">Dengue Risk Dashboard</a>
+<div class="row g-4">
 
-<div>
+<!-- SEARCH -->
 
-<a class="btn btn-outline-light me-2" href="#search">Search</a>
+<div class="col-md-4">
 
-<a class="btn btn-outline-light me-2" href="#mapSection">Map</a>
+<div class="card-glass">
 
-<a class="btn btn-outline-light" href="#tableSection">Cities</a>
-
-</div>
-
-</div>
-
-</nav>
-
-
-<!-- SEARCH SECTION -->
-
-<section id="search" class="section">
-
-<div class="container text-center">
-
-<h2>Search Dengue Risk by City</h2>
-
+<h4>City Risk Search</h4>
 <form action="/predict" method="post">
 
-<input type="text" name="city"
-placeholder="Enter city name"
-class="form-control w-50 mx-auto mb-3" required>
+<input type="text"
+name="city"
+placeholder="Enter City"
+class="form-control search-box mb-3"
+required>
 
-<button class="btn btn-primary">Check Risk</button>
+<button class="btn btn-warning w-100">
+Predict Dengue Risk
+</button>
 
 </form>
 
 {% if result %}
 
-<div class="mt-4">
+<div class="result-card">
 
-<h4>{{result.city}}</h4>
+<h5>{{result.city}}</h5>
 
 <p>Temperature: {{result.temp}} °C</p>
 
-<p>Humidity: {{result.humidity}} %</p>
+<p>Humidity: {{result.humidity}}%</p>
 
 <p>Rainfall: {{result.rainfall}}</p>
 
-<p>Dengue Probability: {{result.probability}} %</p>
+<div class="progress mb-2">
 
-<p><b>{{result.risk}}</b></p>
+<div class="progress-bar bg-danger"
+style="width:{{result.probability}}%">
+
+{{result.probability}}%
+
+</div>
+
+</div>
+
+<h5 class="text-danger">
+Risk: {{result.risk}}
+</h5>
 
 </div>
 
@@ -100,45 +81,45 @@ class="form-control w-50 mx-auto mb-3" required>
 
 </div>
 
-</section>
+</div>
 
 
 <!-- MAP -->
 
-<section id="mapSection" class="section">
+<div class="col-md-8">
 
-<div class="container">
+<div class="card-glass">
 
-<h2 class="text-center">India Dengue Risk Map</h2>
+<h4 class="mb-3">India Dengue Risk Map</h4>
 
 <div id="map"></div>
 
 </div>
 
-</section>
+</div>
 
 
 <!-- TABLE -->
 
-<section id="tableSection" class="section">
+<div class="col-12">
 
-<div class="container">
+<div class="card-glass">
 
-<h2 class="text-center">Cities Weather & Dengue Risk</h2>
+<h4 class="mb-3">Cities Risk Data</h4>
 
 <div class="table-container">
 
-<table class="table table-striped">
+<table class="table">
 
-<thead class="table-dark">
+<thead>
 
 <tr>
 
 <th>City</th>
-<th>Temperature</th>
+<th>Temp</th>
 <th>Humidity</th>
 <th>Rainfall</th>
-<th>Dengue Risk</th>
+<th>Risk</th>
 <th>Probability</th>
 
 </tr>
@@ -153,67 +134,61 @@ class="form-control w-50 mx-auto mb-3" required>
 
 </div>
 
-</section>
+</div>
 
+</div>
 
-<script>
+<div class="container mt-5">
 
-var map = L.map('map').setView([22.5,78.9],5)
+<h3 class="text-center mb-4">Model Performance</h3>
 
-L.tileLayer(
-'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'
-).addTo(map)
+<div class="row text-center">
 
+<div class="col-md-6">
 
-fetch("/cities-data")
+<div class="card bg-dark text-white p-4">
 
-.then(res=>res.json())
+<h5>Accuracy</h5>
 
-.then(data=>{
+<h2>{{metrics.accuracy}}%</h2>
 
-data.forEach(city=>{
+</div>
 
-// color coding
+</div>
 
-let color="green"
+<div class="col-md-6">
 
-if(city.risk=="Moderate") color="orange"
+<div class="card bg-primary text-white p-4">
 
-if(city.risk=="High") color="red"
+<h5>Mean Prediction Score</h5>
 
-// add marker
+<h2>{{metrics.mean_score}}%</h2>
 
-L.circleMarker(
-[20+Math.random()*10,75+Math.random()*10],
-{radius:8,color:color}
-)
-.addTo(map)
-.bindPopup(
-city.city+"<br>"+city.risk+"<br>"+city.prob+"%"
-)
+</div>
 
+</div>
 
-// table row
+</div>
 
-let row=`
-<tr>
-<td>${city.city}</td>
-<td>${city.temp}</td>
-<td>${city.humidity}</td>
-<td>${city.rainfall}</td>
-<td>${city.risk}</td>
-<td>${city.prob}%</td>
-</tr>
-`
+</div>
 
-document.getElementById("cityTable").innerHTML+=row
+<div class="container mt-5">
 
-})
+<h3 class="text-center mb-4">ROC Curve</h3>
 
-})
+<div class="text-center">
 
-</script>
+<img src="{{ url_for('static', filename='roc_curve.png') }}"
+class="img-fluid"
+style="max-width:600px">
 
+</div>
+
+</div>
+
+<br><br>
+
+<script src="/static/script.js"></script>
 </body>
 
 </html>

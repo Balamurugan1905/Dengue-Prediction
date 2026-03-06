@@ -2,6 +2,7 @@ from flask import Flask, render_template, jsonify, request
 import requests
 import pandas as pd
 import joblib
+import json
 
 app = Flask(__name__)
 
@@ -10,10 +11,13 @@ API_KEY = "c1765a1b4405fd3a3bc26bc4ecc8ed45"
 model = joblib.load("dengue_model.pkl")
 
 
+with open("model_metrics.json") as f:
+    metrics = json.load(f)
+
 # HOME PAGE
 @app.route("/")
 def home():
-    return render_template("index.html")
+    return render_template("index.html", metrics=metrics)
 
 
 # MAP + TABLE DATA
@@ -133,7 +137,7 @@ def predict():
         "risk": risk
     }
 
-    return render_template("index.html", result=result)
+    return render_template("index.html", result=result, metrics=metrics)
 
 
 if __name__ == "__main__":
